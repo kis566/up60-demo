@@ -1,0 +1,39 @@
+{
+  "rules": {
+    "orders": {
+      ".read": "auth != null && auth.uid === 'OpXTnYvU3CeuAlXu7Pj7MQFhT5E3'",
+      ".write": "auth != null && auth.uid === 'OpXTnYvU3CeuAlXu7Pj7MQFhT5E3'",
+      "$orderId": {
+        ".write": "(!data.exists() && newData.exists()) || (auth != null && auth.uid === 'OpXTnYvU3CeuAlXu7Pj7MQFhT5E3')",
+        ".validate": "newData.hasChildren(['table', 'items', 'total', 'time', 'date'])",
+        "table": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+        },
+        "items": {
+          ".validate": "newData.hasChildren() && newData.numChildren() <= 30",
+          "$itemId": {
+            ".validate": "newData.hasChildren(['name', 'price', 'qty'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "price": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "qty": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 99"
+            }
+          }
+        },
+        "total": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "time": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "date": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        }
+      }
+    }
+  }
+}

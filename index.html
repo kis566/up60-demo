@@ -4,48 +4,891 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UP 60 — Order</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, sans-serif; background: #f5f5f5; padding: 12px; padding-bottom: 120px; }
-    .header { background: #1a1a1a; color: #fff; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
-    .header h1 { font-size: 22px; }
-    .header p { font-size: 13px; color: #aaa; margin-top: 4px; }
-    .badge { display: inline-block; background: #16a34a; color: #fff; padding: 3px 10px; border-radius: 20px; font-size: 12px; margin-top: 8px; }
-    .item { display: flex; gap: 12px; background: #fff; padding: 12px; border-radius: 12px; margin-bottom: 10px; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-    .item img { width: 70px; height: 70px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
-    .item-info { flex: 1; }
-    .item-info h3 { font-size: 15px; margin-bottom: 4px; }
-    .item-info .price { color: #16a34a; font-weight: 700; font-size: 14px; }
-    .add-btn { background: #16a34a; color: #fff; border: none; width: 36px; height: 36px; border-radius: 50%; font-size: 20px; cursor: pointer; flex-shrink: 0; }
-    .qty-control { display: flex; align-items: center; gap: 10px; }
-    .qty-btn { background: #eee; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
-    #cartBar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; color: #fff; padding: 14px 16px; display: none; align-items: center; justify-content: space-between; }
-    #cartBar .summary { font-size: 13px; }
-    #cartBar .total { font-size: 16px; font-weight: 700; }
-    #cartBar .discount { color: #4ade80; font-size: 12px; }
-    #placeBtn { background: #f59e0b; color: #000; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; }
-    .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #16a34a; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 14px; display: none; z-index: 100; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { overscroll-behavior: none; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #0f0f0f;
+      color: #fff;
+      padding-bottom: 140px;
+      overflow-x: hidden;
+    }
+
+    /* ===== ANIMATED HERO ===== */
+    .hero {
+      position: relative;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d1810 50%, #1a1a1a 100%);
+      padding: 24px 18px 32px;
+      overflow: hidden;
+      border-radius: 0 0 32px 32px;
+      box-shadow: 0 20px 60px rgba(245,158,11,0.15);
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: -50%;
+      background: conic-gradient(from 0deg, transparent, rgba(245,158,11,0.12), transparent 30%);
+      animation: rotate 8s linear infinite;
+    }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    .hero::after {
+      content: '';
+      position: absolute;
+      top: -100px; right: -100px;
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(245,158,11,0.25), transparent 70%);
+      border-radius: 50%;
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    .hero-content { position: relative; z-index: 2; }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 20px; color: #000;
+      box-shadow: 0 8px 24px rgba(245,158,11,0.4);
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .brand p { font-size: 11px; color: #f59e0b; font-weight: 500; margin-top: 2px; }
+
+    .table-badge {
+      background: rgba(245,158,11,0.15);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245,158,11,0.4);
+      color: #f59e0b;
+      padding: 8px 16px;
+      border-radius: 24px;
+      font-weight: 700; font-size: 14px;
+      animation: badgePop 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes badgePop {
+      from { transform: scale(0); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .offer-banner {
+      background: linear-gradient(90deg, #16a34a, #22c55e, #16a34a);
+      background-size: 200% 100%;
+      animation: shimmer 2.5s linear infinite;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 13px; font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(22,163,74,0.35);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    @keyframes shimmer { to { background-position: 200% 0; } }
+    .offer-banner .spark { animation: sparkle 1.5s ease-in-out infinite; }
+    @keyframes sparkle {
+      0%, 100% { transform: scale(1) rotate(0); }
+      50% { transform: scale(1.3) rotate(20deg); }
+    }
+
+    /* ===== CATEGORY BAR ===== */
+    .category-bar {
+      display: flex; gap: 8px;
+      padding: 18px 18px 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      position: sticky; top: 0;
+      background: linear-gradient(180deg, #0f0f0f 80%, transparent);
+      z-index: 100;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      padding: 10px 18px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      color: #aaa;
+      font-weight: 600; font-size: 13px;
+      white-space: nowrap; cursor: pointer;
+      font-family: inherit;
+      transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .cat-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #000;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(245,158,11,0.4);
+      transform: scale(1.05);
+    }
+
+    /* ===== MENU ===== */
+    .menu { padding: 8px 16px 0; }
+    .item {
+      display: flex; gap: 14px;
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 14px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+      align-items: center;
+      animation: slideUp 0.5s cubic-bezier(0.34,1.56,0.64,1) backwards;
+      transition: all 0.3s;
+    }
+    .item:active { transform: scale(0.98); background: rgba(255,255,255,0.07); }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .item:nth-child(1) { animation-delay: 0.05s; }
+    .item:nth-child(2) { animation-delay: 0.1s; }
+    .item:nth-child(3) { animation-delay: 0.15s; }
+    .item:nth-child(4) { animation-delay: 0.2s; }
+    .item:nth-child(5) { animation-delay: 0.25s; }
+
+    .item-img-wrap {
+      position: relative;
+      width: 84px; height: 84px;
+      flex-shrink: 0;
+    }
+    .item img {
+      width: 100%; height: 100%; object-fit: cover;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .item-img-wrap::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 16px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+    }
+
+    .item-info { flex: 1; min-width: 0; }
+    .item-info h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; letter-spacing: -0.3px; }
+    .item-info .desc { font-size: 11px; color: #888; margin-bottom: 6px; line-height: 1.3; }
+    .item-info .price {
+      color: #f59e0b; font-weight: 800; font-size: 16px;
+      display: inline-flex; align-items: center; gap: 2px;
+    }
+
+    .add-btn {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #000; border: none;
+      width: 42px; height: 42px;
+      border-radius: 14px; font-size: 24px; font-weight: 700;
+      cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 20px rgba(245,158,11,0.4);
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .add-btn:active { transform: scale(0.85); }
+    .add-btn.pop { animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    .qty-control {
+      display: flex; align-items: center; gap: 4px;
+      background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+      border: 1px solid rgba(245,158,11,0.4);
+      border-radius: 14px; padding: 4px;
+      box-shadow: 0 4px 12px rgba(245,158,11,0.2);
+    }
+    .qty-btn {
+      background: transparent; border: none; color: #f59e0b;
+      width: 30px; height: 30px; font-size: 20px; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s;
+    }
+    .qty-btn:active { transform: scale(0.8); }
+    .qty-control span {
+      color: #fff; font-weight: 800; font-size: 15px;
+      min-width: 24px; text-align: center;
+    }
+
+    /* ===== CART BAR ===== */
+    #cartBar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+      color: #fff; padding: 14px 18px;
+      display: none; align-items: center; justify-content: space-between;
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+      border-top: 1px solid rgba(245,158,11,0.3);
+      z-index: 200;
+      animation: slideUpBar 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes slideUpBar {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    #cartBar .summary { font-size: 12px; color: #f59e0b; font-weight: 600; }
+    #cartBar .total { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    #cartBar .discount { color: #4ade80; font-size: 12px; font-weight: 700; }
+
+    #placeBtn {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #000; border: none;
+      padding: 14px 24px;
+      border-radius: 14px;
+      font-weight: 800; font-size: 15px; cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 8px 20px rgba(245,158,11,0.5);
+      display: flex; align-items: center; gap: 6px;
+      transition: transform 0.2s;
+    }
+    #placeBtn:active { transform: scale(0.95); }
+    #placeBtn .arrow { animation: slideArrow 1.5s ease-in-out infinite; }
+    @keyframes slideArrow {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(4px); }
+    }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed; top: 20px; left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #fff; padding: 14px 24px;
+      border-radius: 14px;
+      font-size: 14px; font-weight: 600;
+      z-index: 1000;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 10px 30px rgba(22,163,74,0.5);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ===== SUCCESS SCREEN ===== */
+    .success-screen {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 500;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .success-card {
+      background: linear-gradient(135deg, #1a1a1a, #2d1810);
+      border: 1px solid rgba(245,158,11,0.3);
+      padding: 40px 28px;
+      border-radius: 28px;
+      text-align: center; max-width: 340px; width: 90%;
+      box-shadow: 0 30px 80px rgba(245,158,11,0.3);
+      animation: cardPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes cardPop {
+      from { transform: scale(0.5) translateY(50px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .success-icon {
+      width: 90px; height: 90px;
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 24px;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(22,163,74,0.6);
+      animation: checkBounce 0.8s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes checkBounce {
+      0% { transform: scale(0) rotate(-45deg); }
+      60% { transform: scale(1.2) rotate(0); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    .success-icon::before {
+      content: '';
+      position: absolute; inset: -8px;
+      border: 2px solid rgba(22,163,74,0.4);
+      border-radius: 50%;
+      animation: ripple 1.5s ease-out infinite;
+    }
+    @keyframes ripple {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .success-icon svg { width: 44px; height: 44px; color: #fff; }
+
+    .success-card h2 { font-size: 24px; font-weight: 800; margin-bottom: 8px; color: #fff; }
+    .success-card p { font-size: 14px; color: #aaa; margin-bottom: 28px; line-height: 1.5; }
+    .success-card button {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #000; border: none;
+      padding: 14px 36px;
+      border-radius: 14px;
+      font-weight: 800; font-size: 15px; cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 8px 24px rgba(245,158,11,0.5);
+    }
+    .success-card button:active { transform: scale(0.95); }
+
+    /* Floating emoji particles */
+    .particle {
+      position: fixed;
+      font-size: 20px;
+      pointer-events: none;
+      z-index: 1000;
+      animation: floatUp 2s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-120px) scale(0.3); opacity: 0; }
+    }
+
+    /* ===== REFINED MENU THEME ===== */
+    :root {
+      color-scheme: light;
+      --ink: #1d2923;
+      --muted: #778078;
+      --green: #183b2d;
+      --green-light: #e8f0e8;
+      --gold: #d88b32;
+      --paper: #f7f5f0;
+      --card: #fffefa;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      padding-bottom: 110px;
+    }
+
+    .hero {
+      padding: 26px 24px 30px;
+      border-radius: 0 0 30px 30px;
+      background: linear-gradient(120deg, #153729 0%, #1e4735 60%, #28533c 100%);
+      box-shadow: 0 16px 36px rgba(24, 59, 45, 0.14);
+    }
+    .hero::before {
+      inset: 0;
+      background: radial-gradient(ellipse at 85% 20%, rgba(245, 190, 111, 0.12), transparent 48%);
+      animation: none;
+    }
+    .hero::after {
+      top: -150px;
+      right: -70px;
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(245, 190, 111, 0.13), transparent 70%);
+      animation: none;
+    }
+    .hero-content { max-width: 1080px; margin: 0 auto; }
+    .hero-top { margin-bottom: 24px; }
+    .brand { gap: 14px; }
+    .brand-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: #f2b85f;
+      color: var(--green);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+      animation: none;
+    }
+    .brand h1 { color: #fff; font-size: 23px; letter-spacing: -0.7px; }
+    .brand p { color: #d8c5a6; font-size: 12px; }
+    .table-badge {
+      padding: 9px 15px;
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #fff2d8;
+      font-size: 13px;
+      animation: none;
+    }
+    .offer-banner {
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 11px 18px;
+      border: 1px solid rgba(255, 221, 169, 0.25);
+      background: rgba(255, 255, 255, 0.09);
+      background-size: auto;
+      animation: none;
+      color: #fff2d8;
+      box-shadow: none;
+      font-size: 12px;
+      letter-spacing: 0.1px;
+    }
+    .offer-banner .spark { animation: none; }
+
+    .menu-intro {
+      width: min(100% - 40px, 1040px);
+      margin: 34px auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .menu-intro .eyebrow {
+      margin-bottom: 7px;
+      color: #a66c2e;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+    .menu-intro h2 {
+      color: var(--ink);
+      font-size: clamp(23px, 4vw, 31px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1.2;
+    }
+    .menu-intro > div:first-child > p:last-child {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .menu-note {
+      flex-shrink: 0;
+      padding: 12px 16px;
+      border: 1px solid #e8e3d8;
+      border-radius: 14px;
+      background: rgba(255, 254, 250, 0.8);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: right;
+    }
+    .menu-note strong { color: var(--green); font-size: 12px; }
+
+    .category-bar {
+      top: 0;
+      gap: 9px;
+      padding: 12px max(20px, calc((100% - 1040px) / 2)) 12px;
+      background: rgba(247, 245, 240, 0.94);
+      backdrop-filter: blur(14px);
+    }
+    .cat-btn {
+      padding: 9px 16px;
+      border-color: #e6e2d9;
+      background: var(--card);
+      color: #626b63;
+      font-size: 12px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .cat-btn.active {
+      transform: none;
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      box-shadow: 0 4px 12px rgba(24, 59, 45, 0.18);
+    }
+    .cat-btn:focus-visible,
+    .add-btn:focus-visible,
+    .qty-btn:focus-visible,
+    #placeBtn:focus-visible,
+    .success-card button:focus-visible {
+      outline: 3px solid #e8a949;
+      outline-offset: 3px;
+    }
+
+    .menu {
+      width: min(100% - 40px, 1040px);
+      margin: 0 auto;
+      padding: 8px 0 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .item {
+      min-width: 0;
+      gap: 14px;
+      margin: 0;
+      padding: 13px;
+      border: 1px solid #ece8df;
+      border-radius: 18px;
+      background: var(--card);
+      backdrop-filter: none;
+      box-shadow: 0 4px 14px rgba(43, 50, 43, 0.035);
+      animation: slideUp 0.35s ease-out backwards;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .item:active {
+      transform: scale(0.99);
+      background: var(--card);
+    }
+    .item:hover {
+      transform: translateY(-2px);
+      border-color: #ddd4c4;
+      box-shadow: 0 10px 24px rgba(43, 50, 43, 0.08);
+    }
+    .item-img-wrap { width: 92px; height: 92px; }
+    .item img {
+      border-radius: 13px;
+      box-shadow: none;
+    }
+    .item-img-wrap::after { border-radius: 13px; }
+    .item-info h3 {
+      margin-bottom: 4px;
+      color: var(--ink);
+      font-size: 14px;
+      letter-spacing: -0.2px;
+    }
+    .item-info .desc {
+      margin-bottom: 8px;
+      color: #858a83;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .item-info .price {
+      color: #a66c2e;
+      font-size: 15px;
+    }
+    .add-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--green);
+      color: white;
+      box-shadow: none;
+    }
+    .add-btn:hover { background: #24543d; }
+    .qty-control {
+      gap: 2px;
+      border-color: #dfe8de;
+      border-radius: 12px;
+      background: var(--green-light);
+      box-shadow: none;
+    }
+    .qty-btn { color: var(--green); }
+    .qty-control span { color: var(--ink); }
+
+    #cartBar {
+      padding: 14px max(20px, calc((100% - 1000px) / 2));
+      border-top: 1px solid #e9e4da;
+      background: rgba(255, 254, 250, 0.97);
+      box-shadow: 0 -8px 30px rgba(35, 42, 35, 0.09);
+      backdrop-filter: blur(14px);
+    }
+    #cartBar .summary { color: #6f796f; font-size: 11px; }
+    #cartBar .total { color: var(--ink); font-size: 17px; }
+    #cartBar .discount { color: #23834c; }
+    #placeBtn {
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: var(--green);
+      color: #fff;
+      box-shadow: none;
+      font-size: 13px;
+    }
+    #placeBtn:hover { background: #24543d; }
+    #placeBtn .arrow { animation: none; }
+    #cartBar { gap: 12px; }
+    .cart-actions { display: flex; align-items: center; gap: 8px; }
+    #viewBillBtn {
+      padding: 11px 14px;
+      border: 1px solid #d9e3d9;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--green);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #viewBillBtn:hover { background: var(--green-light); }
+
+    .bill-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(17, 32, 24, 0.6);
+      backdrop-filter: blur(7px);
+    }
+    .bill-screen.show { display: flex; }
+    .bill-card {
+      width: min(100%, 470px);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      padding: 24px;
+      border: 1px solid #e9e4da;
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: 0 24px 70px rgba(13, 30, 20, 0.22);
+    }
+    .bill-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .bill-eyebrow {
+      margin-bottom: 5px;
+      color: #a66c2e;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+    }
+    .bill-heading h2 { color: var(--ink); font-size: 23px; }
+    #closeBillBtn {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border: 1px solid #e9e4da;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .bill-table {
+      margin: 12px 0 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .bill-items { border-top: 1px solid #ece8df; }
+    .bill-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid #ece8df;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .bill-item-info { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
+    .bill-item-info small { color: var(--muted); font-size: 11px; }
+    .bill-quantity { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+    .bill-quantity button {
+      width: 27px;
+      height: 27px;
+      border: 1px solid #d9e3d9;
+      border-radius: 9px;
+      background: var(--green-light);
+      color: var(--green);
+      font: inherit;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    .bill-quantity span { min-width: 16px; text-align: center; font-weight: 700; }
+    .bill-item strong { white-space: nowrap; }
+    .bill-breakdown { padding-top: 12px; }
+    .bill-breakdown > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 5px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .bill-breakdown strong { color: var(--ink); font-weight: 600; }
+    .bill-breakdown .savings,
+    .bill-breakdown .savings strong { color: #23834c; }
+    .bill-breakdown .bill-grand-total {
+      margin-top: 8px;
+      padding-top: 13px;
+      border-top: 1px dashed #dcd6ca;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .bill-breakdown .bill-grand-total strong { color: var(--green); font-size: 19px; }
+    .bill-note { margin-top: 12px; color: var(--muted); font-size: 11px; }
+    .bill-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .bill-actions button {
+      min-height: 44px;
+      flex: 1;
+      border: 1px solid #d9e3d9;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--green);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bill-actions #placeFromBillBtn {
+      border-color: var(--green);
+      background: var(--green);
+      color: #fff;
+    }
+    .success-card #downloadReceiptBtn {
+      width: 100%;
+      margin-bottom: 10px;
+      background: var(--green);
+      color: #fff;
+      box-shadow: none;
+      font-size: 13px;
+    }
+    #viewBillBtn:focus-visible,
+    #closeBillBtn:focus-visible,
+    .bill-quantity button:focus-visible,
+    .bill-actions button:focus-visible {
+      outline: 3px solid #e8a949;
+      outline-offset: 3px;
+    }
+    body.bill-open { overflow: hidden; }
+
+    .toast {
+      top: 18px;
+      background: var(--green);
+      box-shadow: 0 8px 24px rgba(24, 59, 45, 0.22);
+    }
+    .success-screen { background: rgba(17, 32, 24, 0.58); }
+    .success-card {
+      border: 1px solid #e9e4da;
+      background: var(--card);
+      box-shadow: 0 24px 70px rgba(13, 30, 20, 0.2);
+    }
+    .success-card h2 { color: var(--ink); }
+    .success-card p { color: var(--muted); }
+    .success-card button {
+      background: var(--green);
+      color: #fff;
+      box-shadow: none;
+    }
+
+    @media (max-width: 700px) {
+      .menu { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      body { padding-bottom: 96px; }
+      .hero { padding: 20px 18px 24px; }
+      .hero-top { margin-bottom: 19px; }
+      .brand-icon { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
+      .brand h1 { font-size: 20px; }
+      .brand p { font-size: 10px; }
+      .table-badge { padding: 8px 11px; font-size: 12px; }
+      .offer-banner { gap: 6px; padding: 10px 12px; font-size: 10px; }
+      .menu-intro {
+        width: calc(100% - 36px);
+        margin: 25px auto 12px;
+      }
+      .menu-intro h2 { font-size: 24px; }
+      .menu-intro > div:first-child > p:last-child { font-size: 12px; }
+      .menu-note { display: none; }
+      .category-bar { padding: 11px 18px; }
+      .cat-btn { padding: 8px 14px; }
+      .menu {
+        width: calc(100% - 28px);
+        gap: 10px;
+        padding-top: 6px;
+      }
+      .item { gap: 12px; padding: 11px; border-radius: 16px; }
+      .item-img-wrap { width: 78px; height: 78px; }
+      .item-info h3 { font-size: 13px; }
+      #cartBar { padding: 12px 14px; }
+      #cartBar .total { font-size: 15px; }
+      #cartBar .summary { font-size: 10px; }
+      #placeBtn { padding: 12px 14px; font-size: 12px; }
+      .cart-actions { gap: 6px; }
+      #viewBillBtn { padding: 11px 10px; font-size: 11px; }
+      .bill-card { padding: 20px; border-radius: 19px; }
+      .bill-actions { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>UP 60</h1>
-  <p>Table: <span id="tableNo">1</span></p>
-  <span class="badge">QR Order pe 5% off</span>
+<div class="hero">
+  <div class="hero-content">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="brand-icon">UP</div>
+        <div>
+          <h1>UP 60</h1>
+          <p>Fresh & Fast · Since 2024</p>
+        </div>
+      </div>
+      <div class="table-badge">Table <span id="tableNo">1</span></div>
+    </div>
+    <div class="offer-banner">
+      <span class="spark">✨</span>
+      <span>QR Order pe 5% Instant Discount</span>
+      <span class="spark">✨</span>
+    </div>
+  </div>
 </div>
 
-<div id="menu"></div>
+<section class="menu-intro" aria-labelledby="menuTitle">
+  <div>
+    <p class="eyebrow">MADE FRESH, SERVED WITH LOVE</p>
+    <h2 id="menuTitle">Aaj kya khaane ka mann hai?</h2>
+    <p>Apni pasand chuniye, hum fresh bana kar laate hain.</p>
+  </div>
+  <div class="menu-note">Freshly prepared<br><strong>just for your table</strong></div>
+</section>
+
+<div class="category-bar" id="categoryBar"></div>
+<div class="menu" id="menu"></div>
 
 <div id="cartBar">
   <div>
-    <div class="summary" id="cartSummary"></div>
+    <div class="summary" id="cartSummary">0 items</div>
     <div class="total" id="cartTotal"></div>
   </div>
-  <button id="placeBtn" onclick="placeOrder()">Place Order</button>
+  <div class="cart-actions">
+    <button id="viewBillBtn" type="button" onclick="showBill()">View Bill</button>
+    <button id="placeBtn" onclick="placeOrder()">
+      Place Order <span class="arrow">→</span>
+    </button>
+  </div>
+</div>
+
+<div class="bill-screen" id="billScreen" aria-hidden="true">
+  <section class="bill-card" role="dialog" aria-modal="true" aria-labelledby="billTitle">
+    <div class="bill-heading">
+      <div>
+        <p class="bill-eyebrow">UP 60 · ORDER SUMMARY</p>
+        <h2 id="billTitle">Your bill</h2>
+      </div>
+      <button id="closeBillBtn" type="button" aria-label="Close bill preview" onclick="closeBill()">×</button>
+    </div>
+    <p class="bill-table" id="billTable"></p>
+    <div class="bill-items" id="billItems"></div>
+    <div class="bill-breakdown">
+      <div><span>Subtotal</span><strong id="billSubtotal"></strong></div>
+      <div class="savings"><span>QR discount (5%)</span><strong id="billDiscount"></strong></div>
+      <div class="bill-grand-total"><span>Estimated payable</span><strong id="billTotal"></strong></div>
+    </div>
+    <p class="bill-note">PDF bill download order place hone ke baad available hoga.</p>
+    <div class="bill-actions">
+      <button type="button" onclick="closeBill()">Continue ordering</button>
+      <button id="placeFromBillBtn" type="button" onclick="closeBill(); placeOrder()">Place Order</button>
+    </div>
+  </section>
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="success-screen" id="successScreen">
+  <div class="success-card">
+    <div class="success-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </div>
+    <h2>Order Placed!</h2>
+    <p id="successMsg">Table 3 pe order chala gaya hai. Thoda wait kijiye.</p>
+    <button id="downloadReceiptBtn" onclick="downloadBill()">Download Bill PDF</button>
+    <button onclick="closeSuccess()">Awesome! 🎉</button>
+  </div>
+</div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -69,104 +912,313 @@
   document.getElementById('tableNo').textContent = table;
 
   const menu = [
-    { id: 1, name: "Paneer Tikka", price: 180, image: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=200" },
-    { id: 2, name: "Butter Naan", price: 40, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=200" },
-    { id: 3, name: "Dal Makhani", price: 150, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=200" },
-    { id: 4, name: "Masala Chai", price: 30, image: "https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?w=200" },
-    { id: 5, name: "Gulab Jamun", price: 60, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=200" }
+    { id: 1, name: "Paneer Tikka", desc: "Charcoal grilled · mint chutney", price: 180, category: "Starters", image: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=300" },
+    { id: 2, name: "Butter Naan", desc: "Soft, buttery tandoori naan", price: 40, category: "Main Course", image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300" },
+    { id: 3, name: "Dal Makhani", desc: "Slow cooked black lentils", price: 150, category: "Main Course", image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300" },
+    { id: 4, name: "Masala Chai", desc: "Kadak chai with spices", price: 30, category: "Drinks", image: "https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?w=300" },
+    { id: 5, name: "Gulab Jamun", desc: "2 pcs · warm with syrup", price: 60, category: "Desserts", image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300" }
   ];
 
+  const categories = [...new Set(menu.map(m => m.category))];
+  let activeCategory = "All";
   let cart = {};
+  let lastPlacedOrder = null;
+
+  function renderCategories() {
+    const bar = document.getElementById('categoryBar');
+    bar.innerHTML = ['All', ...categories].map(cat => `
+      <button class="cat-btn ${cat === activeCategory ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</button>
+    `).join('');
+  }
+
+  window.setCategory = (cat) => {
+    activeCategory = cat;
+    renderCategories();
+    renderMenu();
+  };
 
   function renderMenu() {
-    document.getElementById('menu').innerHTML = menu.map(item => {
+    const items = activeCategory === "All" ? menu : menu.filter(m => m.category === activeCategory);
+    document.getElementById('menu').innerHTML = items.map(item => {
       const qty = cart[item.id] || 0;
       return `
         <div class="item">
-          <img src="${item.image}" alt="${item.name}">
+          <div class="item-img-wrap">
+            <img src="${item.image}" alt="${item.name}" loading="lazy">
+          </div>
           <div class="item-info">
             <h3>${item.name}</h3>
+            <div class="desc">${item.desc}</div>
             <div class="price">₹${item.price}</div>
           </div>
           ${qty === 0
-            ? `<button class="add-btn" onclick="addItem(${item.id})">+</button>`
+            ? `<button class="add-btn" onclick="addItem(${item.id}, event)">+</button>`
             : `<div class="qty-control">
                  <button class="qty-btn" onclick="removeItem(${item.id})">−</button>
                  <span>${qty}</span>
-                 <button class="qty-btn" onclick="addItem(${item.id})">+</button>
+                 <button class="qty-btn" onclick="addItem(${item.id}, event)">+</button>
                </div>`}
         </div>`;
     }).join('');
   }
 
-  window.addItem = (id) => {
+  window.addItem = (id, event) => {
+    if (navigator.vibrate) navigator.vibrate(10);
     cart[id] = (cart[id] || 0) + 1;
+    if (event && event.target) {
+      event.target.classList.add('pop');
+    }
     renderMenu();
     renderCart();
   };
 
   window.removeItem = (id) => {
+    if (navigator.vibrate) navigator.vibrate(10);
     if (cart[id] > 1) cart[id]--;
     else delete cart[id];
     renderMenu();
     renderCart();
   };
 
+  function getBillSummary() {
+    const items = menu
+      .filter(item => cart[item.id] > 0)
+      .map(item => ({ ...item, qty: cart[item.id] }));
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const total = Math.round(subtotal * 0.95);
+
+    return {
+      items,
+      count: items.reduce((sum, item) => sum + item.qty, 0),
+      subtotal,
+      discount: subtotal - total,
+      total
+    };
+  }
+
+  function formatCurrency(amount) {
+    return '₹' + amount.toLocaleString('en-IN');
+  }
+
   function renderCart() {
-    const ids = Object.keys(cart);
+    const bill = getBillSummary();
     const bar = document.getElementById('cartBar');
-    if (ids.length === 0) { bar.style.display = 'none'; return; }
+    if (bill.items.length === 0) { bar.style.display = 'none'; return; }
     bar.style.display = 'flex';
 
-    let total = 0;
-    ids.forEach(id => {
-      const item = menu.find(m => m.id == id);
-      total += item.price * cart[id];
-    });
-    const finalTotal = Math.round(total * 0.95);
+    document.getElementById('cartSummary').textContent =
+      `${bill.count} item(s) · ${formatCurrency(bill.discount)} bachaya`;
+    document.getElementById('cartTotal').innerHTML =
+      `${formatCurrency(bill.subtotal)} <span style="color:#666;font-size:14px;">→</span> <span class="discount">${formatCurrency(bill.total)}</span>`;
+  }
 
-    document.getElementById('cartSummary').textContent = ids.length + ' item(s)';
-    document.getElementById('cartTotal').innerHTML = `₹${total} → <span class="discount">₹${finalTotal} (5% off)</span>`;
+  window.showBill = (focusClose = true) => {
+    const bill = getBillSummary();
+    if (bill.items.length === 0) return;
+
+    document.getElementById('billTable').textContent = `Table ${table} · Estimated bill`;
+    document.getElementById('billItems').innerHTML = bill.items.map(item => `
+      <div class="bill-item">
+        <div class="bill-item-info">
+          <strong>${item.name}</strong>
+          <small>${formatCurrency(item.price)} each</small>
+        </div>
+        <div class="bill-quantity">
+          <button type="button" data-bill-decrease="${item.id}" aria-label="Remove one ${item.name}" onclick="changeBillQuantity(${item.id}, -1)">−</button>
+          <span>${item.qty}</span>
+          <button type="button" data-bill-increase="${item.id}" aria-label="Add one ${item.name}" onclick="changeBillQuantity(${item.id}, 1)">+</button>
+        </div>
+        <strong>${formatCurrency(item.price * item.qty)}</strong>
+      </div>
+    `).join('');
+    document.getElementById('billSubtotal').textContent = formatCurrency(bill.subtotal);
+    document.getElementById('billDiscount').textContent = '− ' + formatCurrency(bill.discount);
+    document.getElementById('billTotal').textContent = formatCurrency(bill.total);
+
+    const screen = document.getElementById('billScreen');
+    screen.classList.add('show');
+    screen.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('bill-open');
+    if (focusClose) document.getElementById('closeBillBtn').focus();
+  };
+
+  window.changeBillQuantity = (id, delta) => {
+    if (!menu.some(item => item.id === id) || !cart[id]) return;
+    if (delta > 0) addItem(id);
+    else removeItem(id);
+
+    if (getBillSummary().items.length === 0) {
+      closeBill();
+      return;
+    }
+
+    showBill(false);
+    const action = delta > 0 ? 'increase' : 'decrease';
+    const button = document.querySelector(`[data-bill-${action}="${id}"]`)
+      || document.querySelector('.bill-quantity button');
+    if (button) button.focus();
+  };
+
+  window.closeBill = () => {
+    const screen = document.getElementById('billScreen');
+    screen.classList.remove('show');
+    screen.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('bill-open');
+    if (document.getElementById('cartBar').style.display !== 'none') {
+      document.getElementById('viewBillBtn').focus();
+    }
+  };
+
+  window.downloadBill = () => {
+    if (!lastPlacedOrder) {
+      showToast('Place your order first to download the bill');
+      return;
+    }
+    const receipt = lastPlacedOrder;
+
+    const pdfEscape = value => String(value)
+      .replace(/[^\x20-\x7E]/g, '?')
+      .replace(/([\\()])/g, '\\$1');
+    const textAt = (text, x, y, size, font = 'F1') =>
+      `BT /${font} ${size} Tf ${x} ${y} Td (${pdfEscape(text)}) Tj ET`;
+    const safeTable = String(receipt.table).replace(/[^\w-]/g, '-') || '1';
+    const safeOrderId = String(receipt.orderId).replace(/[^\w-]/g, '-');
+    const firstItemY = 648;
+    const commands = [
+      textAt('UP 60', 50, 790, 22, 'F2'),
+      textAt('ORDER BILL', 50, 765, 12),
+      textAt(`Table ${safeTable}`, 50, 735, 12),
+      textAt(`Order ID: ${safeOrderId}`, 50, 715, 10),
+      textAt(`Placed ${receipt.date} ${receipt.time}`, 50, 697, 10),
+      '0.82 G 50 679 m 545 679 l S 0 G',
+      textAt('ITEM', 50, 657, 10, 'F2'),
+      textAt('QTY', 365, 657, 10, 'F2'),
+      textAt('AMOUNT', 455, 657, 10, 'F2'),
+      '0.82 G 50 644 m 545 644 l S 0 G'
+    ];
+
+    receipt.items.forEach((item, index) => {
+      const y = firstItemY - index * 24;
+      commands.push(
+        textAt(item.name, 50, y, 11),
+        textAt(String(item.qty), 365, y, 11),
+        textAt(`Rs. ${(item.price * item.qty).toLocaleString('en-IN')}`, 455, y, 11)
+      );
+    });
+
+    const breakdownY = firstItemY - receipt.items.length * 24 - 10;
+    commands.push(
+      `0.82 G 50 ${breakdownY} m 545 ${breakdownY} l S 0 G`,
+      textAt('Subtotal', 50, breakdownY - 25, 11),
+      textAt(`Rs. ${receipt.subtotal.toLocaleString('en-IN')}`, 455, breakdownY - 25, 11),
+      textAt('QR discount (5%)', 50, breakdownY - 46, 11),
+      textAt(`- Rs. ${receipt.discount.toLocaleString('en-IN')}`, 455, breakdownY - 46, 11),
+      textAt('ORDER TOTAL', 50, breakdownY - 78, 12, 'F2'),
+      textAt(`Rs. ${receipt.total.toLocaleString('en-IN')}`, 455, breakdownY - 78, 13, 'F2'),
+      textAt('Order confirmed - not a payment receipt.', 50, breakdownY - 110, 9)
+    );
+
+    const content = commands.join('\n');
+    const objects = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>',
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((object, index) => {
+      offsets.push(pdf.length);
+      pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    });
+    const xrefOffset = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    offsets.slice(1).forEach(offset => {
+      pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+    });
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+    const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `UP60-Bill-Table-${safeTable}-${safeOrderId}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.getElementById('billScreen').classList.contains('show')) {
+      closeBill();
+    }
+  });
+
+  function spawnParticles() {
+    const emojis = ['🎉', '✨', '🎊', '⭐', '💫'];
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    for (let i = 0; i < 12; i++) {
+      const el = document.createElement('div');
+      el.className = 'particle';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.left = (centerX + (Math.random() - 0.5) * 200) + 'px';
+      el.style.top = (centerY + (Math.random() - 0.5) * 100) + 'px';
+      el.style.animationDelay = (Math.random() * 0.3) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
   }
 
   window.placeOrder = async () => {
-    const ids = Object.keys(cart);
-    if (ids.length === 0) return;
+    const bill = getBillSummary();
+    if (bill.items.length === 0) return;
+    const items = bill.items.map(({ name, price, qty }) => ({ name, price, qty }));
 
-    let total = 0;
-    const items = ids.map(id => {
-      const item = menu.find(m => m.id == id);
-      total += item.price * cart[id];
-      return { name: item.name, price: item.price, qty: cart[id] };
-    });
-    const finalTotal = Math.round(total * 0.95);
-
+    const placedAt = new Date();
     const order = {
       table,
       items,
-      total: finalTotal,
-      time: new Date().toLocaleTimeString('en-IN'),
-      date: new Date().toLocaleDateString('en-IN')
+      total: bill.total,
+      time: placedAt.toLocaleTimeString('en-IN'),
+      date: placedAt.toLocaleDateString('en-IN')
     };
 
     try {
-      await push(ref(db, 'orders'), order);
-      showToast('Order placed! Table ' + table);
+      const orderRef = await push(ref(db, 'orders'), order);
+      lastPlacedOrder = {
+        ...order,
+        subtotal: bill.subtotal,
+        discount: bill.discount,
+        orderId: orderRef.key
+      };
       cart = {};
       renderMenu();
       renderCart();
+      if (navigator.vibrate) navigator.vibrate([50, 30, 50]);
+      document.getElementById('successMsg').textContent =
+        `Table ${table} pe order confirm ho gaya. Order ID: ${orderRef.key}`;
+      document.getElementById('successScreen').style.display = 'flex';
+      spawnParticles();
     } catch (e) {
       showToast('Error: ' + e.message);
     }
   };
 
+  window.closeSuccess = () => {
+    document.getElementById('successScreen').style.display = 'none';
+  };
+
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 2500);
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
   }
 
+  renderCategories();
   renderMenu();
 </script>
 </body>
